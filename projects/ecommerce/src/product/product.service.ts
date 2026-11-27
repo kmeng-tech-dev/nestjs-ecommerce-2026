@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { UpdateProductDto } from './dto/update-product.dto.js';
 import { CategoryService } from '../category/category.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class ProductService {
@@ -9,10 +10,13 @@ export class ProductService {
     { id: 1, name: 'Sample Product', price: 19.99, categoryId: 1 },
   ];
 
-  constructor(private readonly categoryService: CategoryService) {}
+  constructor(
+    private readonly categoryService: CategoryService,
+    private readonly prismaService: PrismaService,
+  ) {}
 
   findAll() {
-    return this.products;
+    return this.prismaService.product.findMany();
   }
 
   findOne(id: number) {
