@@ -6,10 +6,6 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class ProductService {
-  private products = [
-    { id: 1, name: 'Sample Product', price: 19.99, categoryId: 1 },
-  ];
-
   constructor(
     private readonly categoryService: CategoryService,
     private readonly prismaService: PrismaService,
@@ -37,7 +33,7 @@ export class ProductService {
   }
 
   async create(dto: CreateProductDto) {
-    this.categoryService.findOne(dto.categoryId);
+    await this.categoryService.findOne(dto.categoryId);
 
     const createdProduct = await this.prismaService.product.create({
       data: dto,
@@ -49,20 +45,29 @@ export class ProductService {
     return createdProduct;
   }
 
-  update(id: number, dto: UpdateProductDto) {
+  async update(id: number, dto: UpdateProductDto) {
     if (dto.categoryId) {
-      this.categoryService.findOne(dto.categoryId);
+      await this.categoryService.findOne(dto.categoryId);
     }
 
-    const product = this.findOne(id);
-    Object.assign(product, dto);
-    return product;
+    await this.findOne(id);
+    const updatedProduct = await this.prismaService.product.update({
+      where: { id },
+      data: dto,
+      include: {
+        category: true,
+      },
+    });
+    return updatedProduct;
   }
 
-  remove(id: number) {
-    this.findOne(id);
-    const filteredData = this.products.filter((p) => p.id !== id);
-    this.products = filteredData;
+  async remove(id: number) {
+    await this.findOne(id);
+    await this.prismaService.product.delete({
+      where: {
+        id,
+      },
+    });
     return { removed: true };
   }
 }

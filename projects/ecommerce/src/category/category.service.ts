@@ -1,12 +1,16 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class CategoryService {
-  findOne(id: number) {
-    if (id !== 1) {
-      throw new NotFoundException(`Category ${id} not found`);
-    }
+  constructor(private readonly prismaService: PrismaService) {}
 
-    return id;
+  async findOne(id: number) {
+    const getCategory = await this.prismaService.category.findUnique({
+      where: { id },
+    });
+    if (!getCategory) throw new NotFoundException(`Category ${id} not found`);
+
+    return getCategory;
   }
 }
