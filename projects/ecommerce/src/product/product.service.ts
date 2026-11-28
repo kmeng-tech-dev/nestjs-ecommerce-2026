@@ -23,18 +23,30 @@ export class ProductService {
     });
   }
 
-  findOne(id: number) {
-    const product = this.products.find((p) => p.id === id);
-    if (!product) throw new NotFoundException(`Product ${id} not found`);
-    return product;
+  async findOne(id: number) {
+    const getProduct = await this.prismaService.product.findUnique({
+      where: {
+        id: id,
+      },
+      include: {
+        category: true,
+      },
+    });
+    if (!getProduct) throw new NotFoundException(`Product ${id} not found`);
+    return getProduct;
   }
 
-  create(dto: CreateProductDto) {
-    // const categoryService = new CategoryService();
+  async create(dto: CreateProductDto) {
     this.categoryService.findOne(dto.categoryId);
-    const product = { id: this.products.length + 1, ...dto };
-    this.products.push(product);
-    return product;
+
+    const createdProduct = await this.prismaService.product.create({
+      data: dto,
+      include: {
+        category: true,
+      },
+    });
+
+    return createdProduct;
   }
 
   update(id: number, dto: UpdateProductDto) {
