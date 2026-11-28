@@ -16,7 +16,11 @@ export class ProductService {
   ) {}
 
   findAll() {
-    return this.prismaService.product.findMany();
+    return this.prismaService.product.findMany({
+      include: {
+        category: true,
+      },
+    });
   }
 
   findOne(id: number) {
