@@ -16,5 +16,6 @@ export class CreateProductDto {
   price: number;
 
   @IsInt()
+  @IsPositive()
   categoryId: number;
 }
