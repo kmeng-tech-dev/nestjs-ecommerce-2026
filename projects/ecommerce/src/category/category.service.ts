@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateCategoryDto } from './dto/create-category.dto.js';
 import { UpdateCategoryDto } from './dto/update-category.dto.js';
@@ -32,10 +33,14 @@ export class CategoryService {
     await this.existByName(dto.name);
 
     // Create the category
-    const createdCategory = await this.prismaService.category.create({
-      data: dto,
-    });
-    return CategoryResponseDto.fromEntity(createdCategory);
+    try {
+      const createdCategory = await this.prismaService.category.create({
+        data: dto,
+      });
+      return CategoryResponseDto.fromEntity(createdCategory);
+    } catch (error) {
+      this.rethrowKnownError(error);
+    }
   }
 
   async update(
@@ -45,22 +50,24 @@ export class CategoryService {
     // Get the category by id
     const foundCategory = await this.findOne(id);
 
-    if (dto.name && dto.name !== foundCategory.name) {
-      // Validate the category name to know it exists or not
-      await this.existByName(dto.name);
+    // If there is no any changes, just return
+    if (!dto.name || dto.name === foundCategory.name) {
+      return foundCategory;
     }
 
-    // If there is no any changes, just return
-    if (!dto.name || dto?.name === foundCategory.name) {
-      return CategoryResponseDto.fromEntity(foundCategory);
-    }
+    // Validate the category name to know it exists or not
+    await this.existByName(dto.name);
 
     // Update the category
-    const updatedCategory = await this.prismaService.category.update({
-      where: { id },
-      data: dto,
-    });
-    return CategoryResponseDto.fromEntity(updatedCategory);
+    try {
+      const updatedCategory = await this.prismaService.category.update({
+        where: { id },
+        data: dto,
+      });
+      return CategoryResponseDto.fromEntity(updatedCategory);
+    } catch (error) {
+      this.rethrowKnownError(error);
+    }
   }
 
   async remove(id: number): Promise<RemoveResponseDto> {
@@ -72,10 +79,14 @@ export class CategoryService {
     if (!foundCategory) throw new NotFoundException(`Category ${id} not found`);
 
     // Remove the category
-    await this.prismaService.category.delete({
-      where: { id },
-      select: { id: true },
-    });
+    try {
+      await this.prismaService.category.delete({
+        where: { id },
+        select: { id: true },
+      });
+    } catch (error) {
+      this.rethrowKnownError(error);
+    }
 
     return RemoveResponseDto.from(true);
   }
@@ -89,5 +100,20 @@ export class CategoryService {
     const existed = getCategory !== null;
     if (existed)
       throw new ConflictException('The category name is already exist!');
+  }
+
+  // Map database constraint errors that slip past the pre-checks (races) to HTTP errors
+  private rethrowKnownError(error: unknown): never {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        throw new ConflictException('The category name is already exist!');
+      }
+      if (error.code === 'P2003') {
+        throw new ConflictException(
+          'The category still has products and cannot be deleted',
+        );
+      }
+    }
+    throw error;
   }
 }

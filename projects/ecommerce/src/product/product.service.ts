@@ -11,6 +11,9 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { ImageStorage } from '../storage/image-storage.js';
 import { randomUUID } from 'crypto';
 import { Product } from '../generated/prisma/client.js';
+import { CategoryResponseDto } from '../category/dto/response/category-response.dto.js';
+import { ProductResponseDto } from './dto/response/product-response.dto.js';
+import { RemoveResponseDto } from '../common/dto/response/remove-response.dto.js';
 
 @Injectable()
 export class ProductService {
@@ -29,7 +32,7 @@ export class ProductService {
     ['image/webp', 'webp'],
   ]);
 
-  async findAll() {
+  async findAll(): Promise<ProductResponseDto[]> {
     const data = await this.prismaService.product.findMany({
       include: {
         category: true,
@@ -52,11 +55,11 @@ export class ProductService {
     return getProduct;
   }
 
-  async findOne(id: number) {
+  async findOne(id: number): Promise<ProductResponseDto> {
     return this.toResponse(await this.getEntity(id));
   }
 
-  async create(dto: CreateProductDto) {
+  async create(dto: CreateProductDto): Promise<ProductResponseDto> {
     await this.categoryService.findOne(dto.categoryId);
 
     const createdProduct = await this.prismaService.product.create({
@@ -69,12 +72,12 @@ export class ProductService {
     return this.toResponse(createdProduct);
   }
 
-  async update(id: number, dto: UpdateProductDto) {
-    if (dto.categoryId) {
+  async update(id: number, dto: UpdateProductDto): Promise<ProductResponseDto> {
+    await this.getEntity(id);
+    if (dto.categoryId !== undefined) {
       await this.categoryService.findOne(dto.categoryId);
     }
 
-    await this.getEntity(id);
     const updatedProduct = await this.prismaService.product.update({
       where: { id },
       data: dto,
@@ -85,17 +88,21 @@ export class ProductService {
     return this.toResponse(updatedProduct);
   }
 
-  async remove(id: number) {
+  async remove(id: number): Promise<RemoveResponseDto> {
     await this.getEntity(id);
     await this.prismaService.product.delete({
       where: {
         id,
       },
     });
-    return { removed: true };
+    return RemoveResponseDto.from(true);
   }
 
-  async uploadImage(id: number, contentType: string, content: Buffer) {
+  async uploadImage(
+    id: number,
+    contentType: string,
+    content: Buffer,
+  ): Promise<ProductResponseDto> {
     const extension = this.IMAGE_EXTENSIONS.get(contentType);
     if (!extension) {
       throw new BadRequestException('Image must be a JPEG, PNG or WebP file');
@@ -126,12 +133,13 @@ export class ProductService {
     await this.deleteImageQuietly(key);
   }
 
-  private toResponse(product: Product) {
-    const { imageKey, ...rest } = product;
-    return {
-      ...rest,
-      imageUrl: imageKey ? this.imageStorage.urlFor(imageKey) : null,
-    };
+  private toResponse(
+    product: Product & { category?: CategoryResponseDto },
+  ): ProductResponseDto {
+    return ProductResponseDto.fromEntity(
+      product,
+      product.imageKey ? this.imageStorage.urlFor(product.imageKey) : null,
+    );
   }
 
   // The bucket and the database can't share a transaction, so a failed delete must not

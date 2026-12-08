@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
 } from '@nestjs/common';
@@ -23,7 +24,7 @@ export class CategoryController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: number): Promise<CategoryResponseDto> {
+  findOne(@Param('id', ParseIntPipe) id: number): Promise<CategoryResponseDto> {
     return this.categoryService.findOne(id);
   }
 
@@ -34,14 +35,14 @@ export class CategoryController {
 
   @Patch(':id')
   update(
-    @Param('id') id: number,
+    @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateCategoryDto,
   ): Promise<CategoryResponseDto> {
     return this.categoryService.update(id, dto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: number): Promise<RemoveResponseDto> {
+  remove(@Param('id', ParseIntPipe) id: number): Promise<RemoveResponseDto> {
     return this.categoryService.remove(id);
   }
 }
