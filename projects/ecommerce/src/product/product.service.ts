@@ -89,12 +89,13 @@ export class ProductService {
   }
 
   async remove(id: number): Promise<RemoveResponseDto> {
-    await this.getEntity(id);
+    const product = await this.getEntity(id);
     await this.prismaService.product.delete({
       where: {
         id,
       },
     });
+    await this.deleteImageQuietly(product.imageKey); // don't strand the file in the bucket
     return RemoveResponseDto.from(true);
   }
 
