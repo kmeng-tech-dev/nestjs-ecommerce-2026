@@ -8,10 +8,14 @@ import { UserResponseDto } from './dto/response/user-response.dto.js';
 import bcrypt from 'bcrypt';
 import { Prisma } from '../generated/prisma/client.js';
 import { LoginResponseDto } from './dto/response/login-response.dto.js';
+import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+  ) {}
 
   async register(email: string, password: string): Promise<UserResponseDto> {
     const existing = await this.prisma.user.findUnique({
@@ -60,13 +64,13 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // const token = this.jwtService.sign({
-    //   sub: user.id,
-    //   role: user.role,
-    // });
+    const token = this.jwtService.sign({
+      sub: user.id,
+      role: user.role,
+    });
 
     return {
-      accessToken: user.email,
+      accessToken: token,
     };
   }
 }

@@ -4,7 +4,7 @@ import { RegisterDto } from './dto/register.dto.js';
 import { UserResponseDto } from './dto/response/user-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { LoginResponseDto } from './dto/response/login-response.dto.js';
-import { JwtAuthGuard } from './guard/jwt-auth.guard.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 
 @Controller('auth')
 export class AuthController {
